@@ -199,3 +199,4 @@ CSRF_COOKIE_PATH = "/"
 CSRF_COOKIE_DOMAIN = None
 CSRF_COOKIE_MAX_AGE = timedelta(days=1)
 
+AUTH_USER_MODEL = 'core.CustomUser'
