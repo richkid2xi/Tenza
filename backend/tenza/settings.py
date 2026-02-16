@@ -12,7 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('DJ_SECRET_KEY')
 
-DEBUG = config
+DEBUG = config('DEBUG')
 
 ALLOWED_HOSTS = []
 
