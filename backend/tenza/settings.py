@@ -76,6 +76,9 @@ DATABASES = {
     }
 }
 
+ENC_KEY=config('ENC_KEY')
+SECRET_PEPPER=config('SECRET_PEPPER')
+
 # =============== REDIS SETTINGS ==============
 
 REDIS_HOST = config('REDIS_HOST')
