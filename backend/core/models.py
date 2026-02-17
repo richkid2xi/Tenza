@@ -26,6 +26,7 @@ class CustomUser(EncryptionMixin, AbstractUser):
     aad = models.TextField(editable=False)
 
     email = EncryptedTextField()
+    email_hash = models.CharField(max_length=64, editable=False)
     phone_number = EncryptedTextField()
     first_name = EncryptedTextField()
     middle_name = EncryptedTextField()
@@ -48,6 +49,106 @@ class CustomUser(EncryptionMixin, AbstractUser):
             models.Index(fields=['phone_number']),
         ]"""
 
+
+    def save(self, *args, **kwargs):
+
+        if not self.data_key:
+            raw_data_key = generate_data_key()
+            self.data_key = c.encrypt_data_key(raw_data_key)
+        
+        if not self.aad:
+            self.aad = str(self.id)
+
+        super().save(*args, **kwargs)
+    
+
+    def __setattr__(self, name, value):
+        if hasattr(self, '_meta'): #type:ignore
+            for field in self._meta.fields: #type:ignore    
+                if field.name == name and isinstance(field, EncryptedTextField):
+                    setattr(self, f"_{name}_plaintext", value)
+        super().__setattr__(name, value)
+
+
+class SkaterProfile(EncryptionMixin, models.Model):
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        null=False,
+        blank=False
+    )
+
+    data_key = models.TextField(editable=False)
+    aad = models.TextField(editable=False)
+
+    user = models.OneToOneField(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='skator_profile',
+        null=True
+    )
+
+    name = EncryptedTextField()
+    tagline = models.CharField(max_length=255)
+    bio = models.TextField()
+    profile_image_url = EncryptedTextField()
+    instagram_handle = models.CharField(max_length=50, blank=True)
+    
+    # Hero Video (YouTube/Vimeo ID or Direct Link)
+    featured_video_url = models.URLField(blank=True)
+
+    class Meta:
+        verbose_name_plural = "Skater Profile"
+        """indexes = [
+            models.Index(fields=['name']),
+            models.Index(fields=['profile_image_url']),
+        ]"""
+    
+    def save(self, *args, **kwargs):
+
+        if not self.data_key:
+            raw_data_key = generate_data_key()
+            self.data_key = c.encrypt_data_key(raw_data_key)
+        
+        if not self.aad:
+            self.aad = str(self.id)
+
+        super().save(*args, **kwargs)
+    
+
+    def __setattr__(self, name, value):
+        if hasattr(self, '_meta'): #type:ignore
+            for field in self._meta.fields: #type:ignore    
+                if field.name == name and isinstance(field, EncryptedTextField):
+                    setattr(self, f"_{name}_plaintext", value)
+        super().__setattr__(name, value)
+
+
+class Sponsor(EncryptionMixin, models.Model):
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        null=False,
+        blank=False
+    )
+
+    data_key = models.TextField(editable=False)
+    aad = models.TextField(editable=False)
+
+    name = models.CharField(max_length=100)
+    logo_url = EncryptedTextField()
+    website_url = models.URLField(blank=True)
+    order = models.PositiveIntegerField(default=0) #type:ignore For manual sorting
+
+    class Meta:
+        ordering = ['order']
+    
 
     def save(self, *args, **kwargs):
 
