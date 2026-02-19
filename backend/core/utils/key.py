@@ -31,21 +31,7 @@ print(private_key.decode())
 print(public_key.decode())"""
 
 
-def generate_enc_key() -> str:
-    """
-    Generates a 32-byte (256-bit) key and returns it as a URL-safe Base64 string.
-    """
-    key_bytes = os.urandom(32)
-    return base64.urlsafe_b64encode(key_bytes).decode('utf-8')
 
-def generate_data_key() -> bytes:
-        """Generate a random 256-bit data key."""
-
-        return os.urandom(32)
-
-
-key = generate_enc_key()
-print(key)
 
 
 
@@ -67,6 +53,20 @@ if __name__ == "__main__":
         raw2 = c.decrypt_data_key(enc)
         return raw1 == raw2, raw1, raw2
 
-    # example: prints nothing on normal import; only runs
-    print(generate_enc_key())
     print(check())
+    
+def generate_enc_key() -> str:
+    """
+    Generates a 32-byte (256-bit) key and returns it as a URL-safe Base64 string.
+    """
+    key_bytes = os.urandom(32)
+    return base64.urlsafe_b64encode(key_bytes).decode('utf-8')
+
+def generate_data_key() -> bytes:
+        """Generate a random 256-bit data key."""
+
+        return os.urandom(32)
+
+
+key = generate_enc_key()
+print(key)

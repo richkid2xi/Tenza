@@ -4,14 +4,23 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 
 from django.contrib.auth import authenticate
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.conf import settings
+from django.shortcuts import get_object_or_404
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .serializers import CustomUserCreateSerializer
+from .serializers import (
+    CustomUserCreateSerializer,
+    SkaterProfileReadSerializer,
+    SkaterProfileCreateSerializer,
+    SponsorReadSerializer,
+    SponsorCreateSerializer,
+)
+from .models import SkaterProfile, Sponsor
 from .utils.sanitize import validate_request_data
 
 import logging
@@ -164,3 +173,197 @@ class LogoutView(APIView):
         )
         
         return response
+
+
+# ============== SkaterProfile CRUD Views ==============
+
+
+class SkaterProfileListView(APIView):
+    """
+    List all skater profiles or create a new one.
+    GET: Returns list of all skater profiles
+    POST: Creates a new skater profile
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """List all skater profiles."""
+        profiles = SkaterProfile.objects.all()  # type: ignore
+        serializer = SkaterProfileReadSerializer(profiles, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        """Create a new skater profile."""
+        try:
+            validated_data = validate_request_data(request.data, content_length=5000)
+        except ValidationError as e:
+            logger.error(f"Validation error: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        serializer = SkaterProfileCreateSerializer(data=validated_data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SkaterProfileDetailView(APIView):
+    """
+    Retrieve, update or delete a skater profile instance.
+    GET: Retrieve a specific skater profile
+    PUT: Update a skater profile (full update)
+    PATCH: Partial update a skater profile
+    DELETE: Delete a skater profile
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        """Retrieve a specific skater profile."""
+        profile = get_object_or_404(SkaterProfile, pk=pk)
+        serializer = SkaterProfileReadSerializer(profile)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, pk):
+        """Full update a skater profile."""
+        try:
+            validated_data = validate_request_data(request.data, content_length=5000)
+        except ValidationError as e:
+            logger.error(f"Validation error: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        profile = get_object_or_404(SkaterProfile, pk=pk)
+        serializer = SkaterProfileCreateSerializer(profile, data=validated_data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def patch(self, request, pk):
+        """Partial update a skater profile."""
+        try:
+            validated_data = validate_request_data(request.data, content_length=5000)
+        except ValidationError as e:
+            logger.error(f"Validation error: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        profile = get_object_or_404(SkaterProfile, pk=pk)
+        serializer = SkaterProfileCreateSerializer(profile, data=validated_data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        """Delete a skater profile."""
+        profile = get_object_or_404(SkaterProfile, pk=pk)
+        profile.delete()
+        return Response(
+            {'message': 'Skater profile deleted successfully'},
+            status=status.HTTP_204_NO_CONTENT
+        )
+
+
+# ============== Sponsor CRUD Views ==============
+
+
+class SponsorListView(APIView):
+    """
+    List all sponsors or create a new one.
+    GET: Returns list of all sponsors (ordered by 'order' field)
+    POST: Creates a new sponsor
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """List all sponsors."""
+        sponsors = Sponsor.objects.all()  # type: ignore
+        serializer = SponsorReadSerializer(sponsors, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        """Create a new sponsor."""
+        try:
+            validated_data = validate_request_data(request.data, content_length=2000)
+        except ValidationError as e:
+            logger.error(f"Validation error: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        serializer = SponsorCreateSerializer(data=validated_data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SponsorDetailView(APIView):
+    """
+    Retrieve, update or delete a sponsor instance.
+    GET: Retrieve a specific sponsor
+    PUT: Update a sponsor (full update)
+    PATCH: Partial update a sponsor
+    DELETE: Delete a sponsor
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        """Retrieve a specific sponsor."""
+        sponsor = get_object_or_404(Sponsor, pk=pk)
+        serializer = SponsorReadSerializer(sponsor)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, pk):
+        """Full update a sponsor."""
+        try:
+            validated_data = validate_request_data(request.data, content_length=2000)
+        except ValidationError as e:
+            logger.error(f"Validation error: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        sponsor = get_object_or_404(Sponsor, pk=pk)
+        serializer = SponsorCreateSerializer(sponsor, data=validated_data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def patch(self, request, pk):
+        """Partial update a sponsor."""
+        try:
+            validated_data = validate_request_data(request.data, content_length=2000)
+        except ValidationError as e:
+            logger.error(f"Validation error: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        sponsor = get_object_or_404(Sponsor, pk=pk)
+        serializer = SponsorCreateSerializer(sponsor, data=validated_data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        """Delete a sponsor."""
+        sponsor = get_object_or_404(Sponsor, pk=pk)
+        sponsor.delete()
+        return Response(
+            {'message': 'Sponsor deleted successfully'},
+            status=status.HTTP_204_NO_CONTENT
+        )

@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 import re
 
 from .utils.crypto import Crypto
+from .models import SkaterProfile, Sponsor
 
 c = Crypto()
 
@@ -157,3 +158,130 @@ class CustomUserCreateSerializer(serializers.ModelSerializer):
         )
         
         return user
+
+
+# ============== SkaterProfile Serializers ==============
+
+
+class SkaterProfileReadSerializer(serializers.ModelSerializer):
+    """GET serializer for SkaterProfile (list/retrieve)."""
+    user_id = serializers.UUIDField(source='user.id', read_only=True)
+
+    class Meta:
+        model = SkaterProfile
+        fields = [
+            'id',
+            'user_id',
+            'name',
+            'tagline',
+            'bio',
+            'profile_image_url',
+            'instagram_handle',
+            'featured_video_url',
+        ]
+        read_only_fields = fields
+
+
+class SkaterProfileCreateSerializer(serializers.ModelSerializer):
+    """POST serializer for creating/updating SkaterProfile with validation."""
+    user = serializers.PrimaryKeyRelatedField(
+        queryset=CustomUser.objects.all(),
+        required=False,
+        allow_null=True
+    )
+
+    class Meta:
+        model = SkaterProfile
+        fields = [
+            'id',
+            'user',
+            'name',
+            'tagline',
+            'bio',
+            'profile_image_url',
+            'instagram_handle',
+            'featured_video_url',
+        ]
+        read_only_fields = ['id']
+        extra_kwargs = {
+            'name': {'required': True},
+            'tagline': {'required': True, 'max_length': 255},
+            'bio': {'required': True},
+            'profile_image_url': {'required': False, 'allow_blank': True},
+            'instagram_handle': {'required': False, 'allow_blank': True, 'max_length': 50},
+            'featured_video_url': {'required': False, 'allow_blank': True},
+        }
+
+    def validate_tagline(self, value):
+        if value and len(value) > 255:
+            raise serializers.ValidationError("Tagline must be 255 characters or fewer.")
+        return value
+
+    def validate_instagram_handle(self, value):
+        if value:
+            # Strip @ if present for consistency
+            value = value.lstrip('@')
+            if len(value) > 50:
+                raise serializers.ValidationError("Instagram handle must be 50 characters or fewer.")
+        return value or ''
+
+    def validate_featured_video_url(self, value):
+        if value and not value.startswith(('http://', 'https://')):
+            raise serializers.ValidationError("Enter a valid URL.")
+        return value or ''
+
+
+# ============== Sponsor Serializers ==============
+
+
+class SponsorReadSerializer(serializers.ModelSerializer):
+    """GET serializer for Sponsor (list/retrieve)."""
+
+    class Meta:
+        model = Sponsor
+        fields = [
+            'id',
+            'name',
+            'logo_url',
+            'website_url',
+            'order',
+        ]
+        read_only_fields = fields
+
+
+class SponsorCreateSerializer(serializers.ModelSerializer):
+    """POST serializer for creating/updating Sponsor with validation."""
+
+    class Meta:
+        model = Sponsor
+        fields = [
+            'id',
+            'name',
+            'logo_url',
+            'website_url',
+            'order',
+        ]
+        read_only_fields = ['id']
+        extra_kwargs = {
+            'name': {'required': True, 'max_length': 100},
+            'logo_url': {'required': True},
+            'website_url': {'required': False, 'allow_blank': True},
+            'order': {'required': False, 'default': 0},
+        }
+
+    def validate_name(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Name is required.")
+        if len(value) > 100:
+            raise serializers.ValidationError("Name must be 100 characters or fewer.")
+        return value.strip()
+
+    def validate_website_url(self, value):
+        if value and not value.startswith(('http://', 'https://')):
+            raise serializers.ValidationError("Enter a valid URL.")
+        return value or ''
+
+    def validate_order(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError("Order must be 0 or greater.")
+        return value or 0
