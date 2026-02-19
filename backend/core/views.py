@@ -47,7 +47,9 @@ class CreateUserView(APIView):
         serializer = CustomUserCreateSerializer(data=validated_data)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"User created: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_201_CREATED)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -206,7 +208,9 @@ class SkaterProfileListView(APIView):
         serializer = SkaterProfileCreateSerializer(data=validated_data)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"Skater profile created: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_201_CREATED)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -241,7 +245,9 @@ class SkaterProfileDetailView(APIView):
         serializer = SkaterProfileCreateSerializer(profile, data=validated_data)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"Skater profile updated: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_200_OK)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def patch(self, request, pk):
@@ -259,13 +265,16 @@ class SkaterProfileDetailView(APIView):
         serializer = SkaterProfileCreateSerializer(profile, data=validated_data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"Skater profile updated: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_200_OK)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request, pk):
         """Delete a skater profile."""
         profile = get_object_or_404(SkaterProfile, pk=pk)
         profile.delete()
+        logger.info(f"Skater profile deleted: {profile.id}")
         return Response(
             {'message': 'Skater profile deleted successfully'},
             status=status.HTTP_204_NO_CONTENT
@@ -303,7 +312,9 @@ class SponsorListView(APIView):
         serializer = SponsorCreateSerializer(data=validated_data)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"Sponsor created: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_201_CREATED)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -338,7 +349,9 @@ class SponsorDetailView(APIView):
         serializer = SponsorCreateSerializer(sponsor, data=validated_data)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"Sponsor updated: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_200_OK)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def patch(self, request, pk):
@@ -356,13 +369,16 @@ class SponsorDetailView(APIView):
         serializer = SponsorCreateSerializer(sponsor, data=validated_data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            logger.info(f"Sponsor updated: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_200_OK)
+        logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request, pk):
         """Delete a sponsor."""
         sponsor = get_object_or_404(Sponsor, pk=pk)
         sponsor.delete()
+        logger.info(f"Sponsor deleted: {sponsor.id}")
         return Response(
             {'message': 'Sponsor deleted successfully'},
             status=status.HTTP_204_NO_CONTENT

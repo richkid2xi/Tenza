@@ -25,6 +25,7 @@ class Service(EncryptionMixin, models.Model):
     price_cash = EncryptedTextField()
     duration_minutes = EncryptedTextField()
     description = EncryptedTextField()
+    is_active = models.BooleanField(default=True) # type: ignore 
 
     def save(self, *args, **kwargs):
 
