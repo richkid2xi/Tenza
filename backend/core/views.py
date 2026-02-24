@@ -9,12 +9,14 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from django.contrib.auth import authenticate
 from django.utils import timezone
 from django.core.exceptions import ValidationError
+from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import (
     CustomUserCreateSerializer,
+    CustomUserReadSerializer,
     SkaterProfileReadSerializer,
     SkaterProfileCreateSerializer,
     SponsorReadSerializer,
@@ -22,10 +24,14 @@ from .serializers import (
 )
 from .models import SkaterProfile, Sponsor
 from .utils.sanitize import validate_request_data
+from .utils.model_fields import EncryptedTextField
 
 import logging
 
 logger = logging.getLogger(__name__)
+
+CustomUser = get_user_model()
+
 
 class CreateUserView(APIView):
     """
@@ -47,8 +53,19 @@ class CreateUserView(APIView):
         serializer = CustomUserCreateSerializer(data=validated_data)
         if serializer.is_valid():
             serializer.save()
-            logger.info(f"User created: {serializer.data}")
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            logger.info("User created successfully")
+            user = serializer.instance
+            user.refresh_from_db() #type:ignore
+
+            for field in user._meta.fields:
+                if isinstance(field, EncryptedTextField):
+                    user._decrypt_field(field.name)
+                    
+            response_data = {
+                "message": "User created successfully",
+                "user": CustomUserReadSerializer(user).data,
+            }
+            return Response(response_data, status=status.HTTP_201_CREATED)
         logger.error(f"Validation error: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -108,16 +125,17 @@ class LoginView(APIView):
         # Get JWT cookie settings from Django settings
         jwt_settings = settings.SIMPLE_JWT
         
-        # Prepare response data
+        db_user = CustomUser.objects.get(id=user.id)
+        db_user.refresh_from_db()  #type:ignore
+
+        for field in db_user._meta.fields:
+            if isinstance(field, EncryptedTextField):
+                db_user._decrypt_field(field.name)
+
+        # Prepare response data using serializer (returns decrypted values)
         response_data = {
-            'message': 'Login successful',
-            'user': {
-                'id': str(user.id),
-                'username': user.username,
-                'email': user.email,
-                'first_name': user.first_name,
-                'last_name': user.last_name,
-            }
+            "message": "Login successful",
+            "user": CustomUserReadSerializer(db_user).data,
         }
         
         # Create response

@@ -167,6 +167,31 @@ class CustomUserCreateSerializer(serializers.ModelSerializer):
         return user
 
 
+class CustomUserReadSerializer(serializers.ModelSerializer):
+    """
+    Read-only serializer for returning decrypted CustomUser data.
+    """
+
+    class Meta:
+        model = CustomUser
+        fields = [
+            "id",
+            "username",
+            "email",
+            "phone_number",
+            "first_name",
+            "middle_name",
+            "last_name",
+            "address",
+            "city",
+            "state",
+            "zip_code",
+            "country",
+            "date_joined",
+        ]
+        read_only_fields = fields
+
+
 # ============== SkaterProfile Serializers ==============
 
 
