@@ -5,6 +5,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.throttling import ScopedRateThrottle
 
 from django.contrib.auth import authenticate
 from django.utils import timezone
@@ -13,6 +15,7 @@ from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 from .serializers import (
     CustomUserCreateSerializer,
@@ -60,7 +63,7 @@ class CreateUserView(APIView):
             for field in user._meta.fields:
                 if isinstance(field, EncryptedTextField):
                     user._decrypt_field(field.name)
-                    
+
             response_data = {
                 "message": "User created successfully",
                 "user": CustomUserReadSerializer(user).data,
@@ -195,8 +198,53 @@ class LogoutView(APIView):
         return response
 
 
+class CookieTokenRefreshView(APIView):
+    """
+    View for refreshing JWT tokens.
+    Sets access token as HTTP-only cookie.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+
+        refresh_token = request.COOKIES.get("refresh_token")
+
+        if not refresh_token:
+            return Response(
+                {"detail": "Refresh token missing"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        try:
+            refresh = RefreshToken(refresh_token)
+            access_token = str(refresh.access_token)
+
+        except TokenError:
+            return Response(
+                {"detail": "invalid refresh token"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        response = Response({"detail": "token refreshed"}, status=status.HTTP_200_OK)
+
+        response.set_cookie(
+            key=settings.SIMPLE_JWT["AUTH_COOKIE"],
+            value=str(access_token),
+            httponly=settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
+            secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
+            samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
+            path="/",
+            max_age=settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'],
+        )
+
+        return response
+
 # ============== SkaterProfile CRUD Views ==============
 
+class SkaterProfilePaginator(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
 
 class SkaterProfileListView(APIView):
     """
@@ -205,12 +253,20 @@ class SkaterProfileListView(APIView):
     POST: Creates a new skater profile
     """
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'skater-profile'
+    pagination_class = SkaterProfilePaginator
+
+    def get_queryset(self):
+        return SkaterProfile.objects.all()
 
     def get(self, request):
         """List all skater profiles."""
-        profiles = SkaterProfile.objects.all()  # type: ignore
-        serializer = SkaterProfileReadSerializer(profiles, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        profiles = self.get_queryset()
+        paginator = self.pagination_class()
+        paginated_data = paginator.paginate_queryset(profiles, request)
+        serializer = SkaterProfileReadSerializer(paginated_data, many=True)
+        return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
         """Create a new skater profile."""
@@ -224,7 +280,7 @@ class SkaterProfileListView(APIView):
             )
 
         serializer = SkaterProfileCreateSerializer(data=validated_data)
-        if serializer.is_valid():
+        if serializer.is_valid(raise_exception=True):
             serializer.save()
             logger.info(f"Skater profile created: {serializer.data}")
             return Response(serializer.data, status=status.HTTP_201_CREATED)

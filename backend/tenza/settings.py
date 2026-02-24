@@ -168,7 +168,7 @@ CORS_ALLOW_HEADERS = [
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'core.authenticate.CustomJWTAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
@@ -180,7 +180,10 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'anon': '100/day',
         'user': '1000/day',
-        'product': '5/minute'
+        'product': '5/minute',
+        'skater-profile': '5/minute',
+        'sponsor': '5/minute',
+        'booking': '5/minute',
     }
 }
 
@@ -195,7 +198,7 @@ SIMPLE_JWT = {
     'SIGNING_KEY': config('JWT_SECRET_KEY'),
     'SECRET_SOURCE': config('JWT_SECRET_SOURCE'),
     "AUTH_COOKIE": "access_token",
-    "AUTH_COOKIE_REFRESH": "refresh_token",
+    "AUTH_COOKIE_REFRESH": "refresh",
     "AUTH_COOKIE_SECURE": False,       # Set to True in production with HTTPS
     "AUTH_COOKIE_HTTP_ONLY": True,
     "AUTH_COOKIE_SAMESITE": "Lax", # "None" with Secure=True in production for cross-domain

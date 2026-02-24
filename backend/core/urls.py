@@ -3,6 +3,7 @@ from .views import (
     CreateUserView,
     LoginView,
     LogoutView,
+    CookieTokenRefreshView,
     SkaterProfileListView,
     SkaterProfileDetailView,
     SponsorListView,
@@ -16,6 +17,7 @@ urlpatterns = [
     path('register/', CreateUserView.as_view(), name='register'),
     path('login/', LoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
+    path('refresh/', CookieTokenRefreshView.as_view(), name='refresh'),
     
     # SkaterProfile CRUD endpoints
     path('skater-profiles/', SkaterProfileListView.as_view(), name='skater-profile-list'),

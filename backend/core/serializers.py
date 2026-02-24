@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from django.db import IntegrityError
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import get_user_model
 from django.core.validators import EmailValidator
@@ -238,10 +240,10 @@ class SkaterProfileCreateSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'name': {'required': True},
             'tagline': {'required': True, 'max_length': 255},
-            'bio': {'required': True},
-            'profile_image_url': {'required': False, 'allow_blank': True},
-            'instagram_handle': {'required': False, 'allow_blank': True, 'max_length': 50},
-            'featured_video_url': {'required': False, 'allow_blank': True},
+            'bio': {'required': True, 'max_length': 500},
+            'profile_image_url': {'required': False},
+            'instagram_handle': {'required': False, 'max_length': 50},
+            'featured_video_url': {'required': False, 'max_length': 5000},
         }
 
     def validate_tagline(self, value):
@@ -261,6 +263,20 @@ class SkaterProfileCreateSerializer(serializers.ModelSerializer):
         if value and not value.startswith(('http://', 'https://')):
             raise serializers.ValidationError("Enter a valid URL.")
         return value or ''
+    
+    def save(self, **kwargs):
+        """
+        Save the SkaterProfile instance, check for duplicates
+        """
+        
+        try:
+            return super().save(**self.validated_data)
+        except IntegrityError as e:
+            raise serializers.ValidationError("This profile already exists.")
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e)
+        except Exception as e:
+            raise serializers.ValidationError(e)
 
 
 # ============== Sponsor Serializers ==============

@@ -100,8 +100,11 @@ class SkaterProfile(EncryptionMixin, models.Model):
     # Hero Video (YouTube/Vimeo ID or Direct Link)
     featured_video_url = models.URLField(blank=True)
 
+    created_at = models.DateTimeField(auto_now_add=True)
+
     class Meta:
         verbose_name_plural = "Skater Profile"
+        ordering = ['-created_at']
         """indexes = [
             models.Index(fields=['name']),
             models.Index(fields=['profile_image_url']),
