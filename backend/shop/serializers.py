@@ -204,6 +204,7 @@ class ProductCreateSerializer(serializers.ModelSerializer):
             category_serializer.is_valid(raise_exception=True)
             category = category_serializer.save()
             validated_data['category'] = category
+            
         elif category_id is not None:
             # Use existing category
             try:
@@ -220,13 +221,19 @@ class ProductCreateSerializer(serializers.ModelSerializer):
     def validate_name(self, value):
         if not value or not value.strip():
             raise serializers.ValidationError("Product name is required.")
+
+        if len(value) > 100:
+            raise serializers.ValidationError("Product name must be 100 characters or fewer.")
+            
+        if not re.match(r'^[a-zA-Z\s]+$', value):
+            raise serializers.ValidationError("Product name must contain only letters and spaces.")
         return value.strip()
 
     def validate_price_cash(self, value):
         if not value:
             raise serializers.ValidationError("Price is required.")
         try:
-            cleaned = str(value).replace('$', '').replace(',', '').strip()
+            cleaned = str(value).replace('₵', '').replace(',', '').strip()
             price = float(cleaned)
             if price < 0:
                 raise serializers.ValidationError("Price must be 0 or greater.")
@@ -347,15 +354,33 @@ class ReservationCreateSerializer(serializers.ModelSerializer):
     def validate_customer_name(self, value):
         if not value or not value.strip():
             raise serializers.ValidationError("Customer name is required.")
+
+        if len(value) > 100:
+            raise serializers.ValidationError("Customer name must be 100 characters or fewer.")
+
+        if not re.match(r'^[a-zA-Z\s]+$', value):
+            raise serializers.ValidationError("Customer name must contain only letters and spaces.")
+
         return value.strip()
 
     def validate_customer_contact(self, value):
         if not value or not value.strip():
             raise serializers.ValidationError("Customer contact is required.")
+
+        if len(value) > 15:
+            raise serializers.ValidationError("Customer contact must be 15 characters or fewer.")
+
+        if not re.match(r'^[0-9\s\+]+$', value):
+            raise serializers.ValidationError("Customer contact must contain only numbers, + and spaces.")
+
         return value.strip()
 
     def validate_status(self, value):
         valid_statuses = ['PENDING', 'COMPLETED', 'CANCELLED']
+
+        if len(str(value)) > 10:
+            raise serializers.ValidationError("Status must be 10 characters or fewer.")
+
         if value not in valid_statuses:
             raise serializers.ValidationError(
                 f"Status must be one of: {', '.join(valid_statuses)}"

@@ -55,6 +55,13 @@ class CustomUserCreateSerializer(serializers.ModelSerializer):
             'username': {'required': True},
             'first_name': {'required': True},
             'last_name': {'required': True},
+            'middle_name': {'required': False},
+            'phone_number': {'required': True},
+            'address': {'required': False},
+            'city': {'required': False},
+            'state': {'required': False},
+            'zip_code': {'required': False},
+            'country': {'required': False},
         }
     
     def validate_username(self, value):

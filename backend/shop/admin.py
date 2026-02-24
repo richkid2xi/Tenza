@@ -2,7 +2,7 @@
 from django.contrib import admin
 from .models import Reservation
 
-class ReservationItemInline(admin.TabularInline):
+"""class ReservationItemInline(admin.TabularInline):
     model = Reservation.items.through # type: ignore
     extra = 0
     readonly_fields = ['variant', 'quantity']
@@ -18,4 +18,4 @@ class ReservationItemInline(admin.TabularInline):
     @admin.action(description="Complete (Paid Cash)")
     def mark_as_completed(self, request, queryset):
         queryset.update(status='COMPLETED')
-        self.message_user(request, "Marked as Paid & Delivered.") # type: ignore
+        self.message_user(request, "Marked as Paid & Delivered.") # type: ignore"""

@@ -65,7 +65,7 @@ class TimeSlot(EncryptionMixin, models.Model):
 
     start_time = models.DateTimeField()
     end_time = models.DateTimeField()
-    location = EncryptedTextField(default="Local Park")
+    location = EncryptedTextField()
     is_reserved = models.BooleanField(default=False) # type: ignore 
 
     class Meta:

@@ -29,14 +29,14 @@ class CustomUser(EncryptionMixin, AbstractUser):
     email_hash = models.CharField(max_length=64, editable=False)
     phone_number = EncryptedTextField()
     first_name = EncryptedTextField()
-    middle_name = EncryptedTextField()
+    middle_name = EncryptedTextField(null=True, blank=True)
     last_name = EncryptedTextField()
 
-    address = EncryptedTextField()
-    city = EncryptedTextField()
-    state = EncryptedTextField()
-    zip_code = EncryptedTextField()
-    country = EncryptedTextField()
+    address = EncryptedTextField(null=True, blank=True)
+    city = EncryptedTextField(null=True, blank=True)
+    state = EncryptedTextField(null=True, blank=True)
+    zip_code = EncryptedTextField(null=True, blank=True)
+    country = EncryptedTextField(null=True, blank=True)
 
     class Meta:
         
