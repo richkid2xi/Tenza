@@ -812,6 +812,7 @@ a, button, input, .color-swatch, .filter-btn {
   position: relative;
   background: #f8f9fb;
   padding: 80px 28px;
+  margin-top: 72px;
   border-top: 1px solid rgba(200, 210, 230, 0.3);
 }
 
@@ -1743,13 +1744,22 @@ a, button, input, .color-swatch, .filter-btn {
   .hero-actions {
     gap: 12px;
   }
+
+  .story {
+    padding: 40px 16px;
+  }
+
+  .shop {
+    padding: 40px 16px;
+    margin-top: 0;
+  }
 }
 
 /* ========== PRODUCTS PAGE ========== */
 .products-page {
   min-height: 100vh;
   background: #f8f9fb;
-  padding: 60px 28px;
+  padding: 80px 28px 60px 28px;
 }
 
 .products-header {
@@ -2226,7 +2236,7 @@ a, button, input, .color-swatch, .filter-btn {
 
 @media (max-width: 600px) {
   .products-page {
-    padding: 24px 12px;
+    padding: 80px 16px 24px 16px;
   }
 
   .products-header-content {
@@ -2422,7 +2432,7 @@ a, button, input, .color-swatch, .filter-btn {
 
 @media (max-width: 480px) {
   .products-page {
-    padding: 16px 8px;
+    padding: 80px 12px 16px 12px;
   }
 
   .products-title {
