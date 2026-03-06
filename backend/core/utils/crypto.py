@@ -1,4 +1,3 @@
-
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag, AlreadyFinalized, AlreadyUpdated
 
@@ -10,7 +9,6 @@ from decouple import config
 from django.conf import settings
 
 from typing import Any, Dict
-
 
 
 class Crypto:
@@ -25,10 +23,10 @@ class Crypto:
             self.master_key = base64.urlsafe_b64decode(settings.ENC_KEY)
             if len(self.master_key) != 32:
                 raise ValueError("Invalid key. key must be exactly 32 bytes (256 bits)")
-            
+
         except Exception as e:
             raise ValueError("Invalid key", str(e))
-        
+
         self.master_aesgcm = AESGCM(self.master_key)
 
     def encrypt_data_key(self, data_key: bytes) -> str:
@@ -37,14 +35,14 @@ class Crypto:
         nonce = os.urandom(self.NONCE_SIZE)
         ct = self.master_aesgcm.encrypt(nonce, data_key, None)
         return base64.urlsafe_b64encode(nonce + ct).decode()
-        
+
     def decrypt_data_key(self, encrypted_data_key: str) -> bytes:
         """Decrypt data key using master key"""
 
         raw = base64.urlsafe_b64decode(encrypted_data_key)
-        nonce, ct = raw[:self.NONCE_SIZE], raw[self.NONCE_SIZE:]
+        nonce, ct = raw[: self.NONCE_SIZE], raw[self.NONCE_SIZE :]
         return self.master_aesgcm.decrypt(nonce, ct, None)
-    
+
     # Field-level encryption (envelope step 2)
 
     def encrypt_envelope(
@@ -55,7 +53,7 @@ class Crypto:
     ) -> Dict[str, Any]:
 
         if data is None:
-            return None #type:ignore
+            return None  # type: ignore
 
         payload = data if isinstance(data, str) else json.dumps(data)
         payload_bytes = payload.encode("utf-8")
@@ -72,8 +70,7 @@ class Crypto:
             "nonce": base64.urlsafe_b64encode(nonce).decode(),
             "ct": base64.urlsafe_b64encode(ct).decode(),
         }
-    
-    
+
     def decrypt_envelope(
         self,
         envelope: Dict[str, Any],
@@ -108,29 +105,29 @@ class Crypto:
         except json.JSONDecodeError:
             return decoded
 
-    def encrypt(self, data, associated_data:str) -> Any:
+    def encrypt(self, data, associated_data: str) -> Any:
 
         if data is None:
             return None
-      
+
         # 1. Serialize Data (Handle JSON or Strings)
         payload = data if isinstance(data, str) else json.dumps(data)
-        payload_bytes = payload.encode(errors='strict')
-        aad_bytes = associated_data.encode(errors='strict') if associated_data else b''
-      
+        payload_bytes = payload.encode(errors="strict")
+        aad_bytes = associated_data.encode(errors="strict") if associated_data else b""
+
         # 2. Generate a Unique 96-bit (12-byte) Nonce
         nonce = os.urandom(12)
         try:
             assert len(nonce) == 12
             # 3. Encrypt
-            cyphertext = self.aesgcm.encrypt(nonce, payload_bytes, aad_bytes) #type:ignore
+            cyphertext = self.aesgcm.encrypt(nonce, payload_bytes, aad_bytes)  # type: ignore
 
             combined = nonce + cyphertext
-            final = base64.urlsafe_b64encode(combined).decode(errors='strict')
+            final = base64.urlsafe_b64encode(combined).decode(errors="strict")
         except InvalidTag as i:
             print("Encryption failed: Invalid authentication tag.", i)
             return None
-        except AssertionError as a: 
+        except AssertionError as a:
             print("Encryption failed: Nonce length assertion failed.", a)
             return None
         except AlreadyUpdated as a:
@@ -148,7 +145,7 @@ class Crypto:
 
         if not encrypted_string:
             return None
-      
+
         try:
 
             # 1. Decode from DB format
@@ -156,24 +153,30 @@ class Crypto:
 
             # 2. Extract Nonce (First 12 bytes)
             nonce = decoded[:12]
-            
+
             # 3. Extract actual Ciphertext + Tag (The rest)
             cypher_text = decoded[12:]
 
             # 4. Decrypt
-            associated_data = str(associated_data).encode(errors='strict') if associated_data else b''
-            cypher_text = (cypher_text).encode(errors='strict') if isinstance(cypher_text, str) else cypher_text
+            associated_data = (
+                str(associated_data).encode(errors="strict") if associated_data else b""
+            )
+            cypher_text = (
+                (cypher_text).encode(errors="strict")
+                if isinstance(cypher_text, str)
+                else cypher_text
+            )
 
             decrypted_data = self.aesgcm.decrypt(nonce, cypher_text, associated_data)
 
             # 5. Deserialize
-            decoded_str = decrypted_data.decode('utf-8')
+            decoded_str = decrypted_data.decode("utf-8")
 
             try:
                 return json.loads(decoded_str)
             except json.JSONDecodeError:
                 return decoded_str
-        
+
         except InvalidTag as i:
             print("Decryption failed: Invalid authentication tag.", i)
             return None
@@ -184,14 +187,13 @@ class Crypto:
             # implies either data corruption or a tampering attempt.
             print("Decryption failed:", str(e))
             return None
-        
-    
-    def hash_data(self, data:str) -> str:
+
+    def hash_data(self, data: str) -> str:
 
         if data is None:
             return None
-        
-        peppered_data = f'{data}{settings.SECRET_PEPPER}'
+
+        peppered_data = f"{data}{settings.SECRET_PEPPER}"
 
         # Normalize and Hash
         normalized_data = peppered_data.lower().strip()

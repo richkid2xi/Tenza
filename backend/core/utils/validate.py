@@ -1,5 +1,3 @@
-
-
 import re
 import uuid
 import secrets
@@ -12,38 +10,45 @@ from django.core.validators import validate_email
 from .formatting import generate_secure_password
 
 
-def validate_username(value:str):
-
+def validate_username(value: str):
     """
     Custom validation logic for usernames.
     """
     normalised_value = value.lower().strip()
     # 1. Block specific forbidden words
-    forbidden_usernames = ['admin', 'superadmin', 'root', 'superuser', 'staff', 'support', 'dev', 'help']
+    forbidden_usernames = [
+        "admin",
+        "superadmin",
+        "root",
+        "superuser",
+        "staff",
+        "support",
+        "dev",
+        "help",
+    ]
 
     if normalised_value in forbidden_usernames:
         raise ValidationError(
-            _('%(value)s cannot be used as a username.'),
-            params={'value': normalised_value},
+            _("%(value)s cannot be used as a username."),
+            params={"value": normalised_value},
         )
 
-    # 2. Ensure it starts with a letter 
-    if not re.match(r'^[a-zA-Z]', normalised_value):
+    # 2. Ensure it starts with a letter
+    if not re.match(r"^[a-zA-Z]", normalised_value):
         raise ValidationError(
-            _('Username must start with a letter.'),
+            _("Username must start with a letter."),
         )
 
     # 3. Check for minimum complexity
-    if normalised_value.endswith((',', '.')):
+    if normalised_value.endswith((",", ".")):
         raise ValidationError(
-            _('Username cannot end with a comma or a period.'),
+            _("Username cannot end with a comma or a period."),
         )
-    
+
     return True, normalised_value
-    
+
 
 def get_validated_password(user=None):
-
     """
     Generates a password and verifies it against settings.py logic.
     """
@@ -57,8 +62,8 @@ def get_validated_password(user=None):
             # If by some miracle it fails a validator, loop and try again
             continue
 
-def validate_and_normalize_email(email_string:str):
 
+def validate_and_normalize_email(email_string: str):
     """
     Validates syntax and normalizes email for database consistency.
     """
@@ -81,6 +86,7 @@ def validate_and_normalize_email(email_string:str):
 
     return email
 
+
 def is_valid_uuid(uuid_to_test) -> bool:
     """
     Check if uuid_to_test is a valid UUID.
@@ -91,7 +97,7 @@ def is_valid_uuid(uuid_to_test) -> bool:
         return str(uuid_obj) == str(uuid_to_test)
     except ValueError:
         return False
-    
-    
+
+
 def generate_session_id():
     return secrets.token_urlsafe(32)

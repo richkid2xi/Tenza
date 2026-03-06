@@ -1,6 +1,4 @@
-
-
-"""from ..models import 
+"""from ..models import
 from django.db import transaction
 
 

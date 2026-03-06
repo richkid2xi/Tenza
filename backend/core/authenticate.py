@@ -1,8 +1,8 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 
+
 class CustomJWTAuthentication(JWTAuthentication):
-    
     """
     Authenticate using access JWT from HttpOnly cookies.
     Must not raise on missing/expired tokens.
@@ -24,5 +24,5 @@ class CustomJWTAuthentication(JWTAuthentication):
             return None
 
         user = self.get_user(validated_token)
-        #print(user)
+        # print(user)
         return (user, validated_token)

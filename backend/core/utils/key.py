@@ -1,4 +1,3 @@
-
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -31,41 +30,42 @@ print(private_key.decode())
 print(public_key.decode())"""
 
 
-
-
-
-
 # --- Diagnostic / standalone test only; do not run at import time ---
 if __name__ == "__main__":
     # If you want to run Django ORM here, initialize Django first:
     import django
+
     django.setup()
 
     from django.contrib.auth import get_user_model
+
     User = get_user_model()
 
     def check(user_id="019c1d3c-2bb8-7e97-b132-791b5ce6db59"):
         from .crypto import Crypto
+
         u = User.objects.get(id=user_id)
-        enc = u.data_key #type:ignore
+        enc = u.data_key  # type: ignore
         c = Crypto()
         raw1 = c.decrypt_data_key(enc)
         raw2 = c.decrypt_data_key(enc)
         return raw1 == raw2, raw1, raw2
 
     print(check())
-    
+
+
 def generate_enc_key() -> str:
     """
     Generates a 32-byte (256-bit) key and returns it as a URL-safe Base64 string.
     """
     key_bytes = os.urandom(32)
-    return base64.urlsafe_b64encode(key_bytes).decode('utf-8')
+    return base64.urlsafe_b64encode(key_bytes).decode("utf-8")
+
 
 def generate_data_key() -> bytes:
-        """Generate a random 256-bit data key."""
+    """Generate a random 256-bit data key."""
 
-        return os.urandom(32)
+    return os.urandom(32)
 
 
 key = generate_enc_key()

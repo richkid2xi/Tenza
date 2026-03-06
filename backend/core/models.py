@@ -19,7 +19,7 @@ class CustomUser(EncryptionMixin, AbstractUser):
         unique=True,
         editable=False,
         null=False,
-        blank=False
+        blank=False,
     )
 
     data_key = models.TextField(editable=False)
@@ -39,32 +39,30 @@ class CustomUser(EncryptionMixin, AbstractUser):
     country = EncryptedTextField(null=True, blank=True)
 
     class Meta:
-        
-        ordering = ['-date_joined']
-        verbose_name = 'User'
-        verbose_name_plural = 'Users'
+
+        ordering = ["-date_joined"]
+        verbose_name = "User"
+        verbose_name_plural = "Users"
 
         """indexes = [
             models.Index(fields=['email']),
             models.Index(fields=['phone_number']),
         ]"""
 
-
     def save(self, *args, **kwargs):
 
         if not self.data_key:
             raw_data_key = generate_data_key()
             self.data_key = c.encrypt_data_key(raw_data_key)
-        
+
         if not self.aad:
             self.aad = str(self.id)
 
         super().save(*args, **kwargs)
-    
 
     def __setattr__(self, name, value):
-        if hasattr(self, '_meta'): #type:ignore
-            for field in self._meta.fields: #type:ignore    
+        if hasattr(self, "_meta"):  # type: ignore
+            for field in self._meta.fields:  # type: ignore
                 if field.name == name and isinstance(field, EncryptedTextField):
                     setattr(self, f"_{name}_plaintext", value)
         super().__setattr__(name, value)
@@ -78,17 +76,14 @@ class SkaterProfile(EncryptionMixin, models.Model):
         unique=True,
         editable=False,
         null=False,
-        blank=False
+        blank=False,
     )
 
     data_key = models.TextField(editable=False)
     aad = models.TextField(editable=False)
 
     user = models.OneToOneField(
-        CustomUser,
-        on_delete=models.CASCADE,
-        related_name='skator_profile',
-        null=True
+        CustomUser, on_delete=models.CASCADE, related_name="skator_profile", null=True
     )
 
     name = EncryptedTextField()
@@ -96,7 +91,7 @@ class SkaterProfile(EncryptionMixin, models.Model):
     bio = models.TextField()
     profile_image_url = EncryptedTextField()
     instagram_handle = models.CharField(max_length=50, blank=True)
-    
+
     # Hero Video (YouTube/Vimeo ID or Direct Link)
     featured_video_url = models.URLField(blank=True)
 
@@ -104,27 +99,26 @@ class SkaterProfile(EncryptionMixin, models.Model):
 
     class Meta:
         verbose_name_plural = "Skater Profile"
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         """indexes = [
             models.Index(fields=['name']),
             models.Index(fields=['profile_image_url']),
         ]"""
-    
+
     def save(self, *args, **kwargs):
 
         if not self.data_key:
             raw_data_key = generate_data_key()
             self.data_key = c.encrypt_data_key(raw_data_key)
-        
+
         if not self.aad:
             self.aad = str(self.id)
 
         super().save(*args, **kwargs)
-    
 
     def __setattr__(self, name, value):
-        if hasattr(self, '_meta'): #type:ignore
-            for field in self._meta.fields: #type:ignore    
+        if hasattr(self, "_meta"):  # type: ignore
+            for field in self._meta.fields:  # type: ignore
                 if field.name == name and isinstance(field, EncryptedTextField):
                     setattr(self, f"_{name}_plaintext", value)
         super().__setattr__(name, value)
@@ -138,7 +132,7 @@ class Sponsor(EncryptionMixin, models.Model):
         unique=True,
         editable=False,
         null=False,
-        blank=False
+        blank=False,
     )
 
     data_key = models.TextField(editable=False)
@@ -147,27 +141,25 @@ class Sponsor(EncryptionMixin, models.Model):
     name = models.CharField(max_length=100)
     logo_url = EncryptedTextField()
     website_url = models.URLField(blank=True)
-    order = models.PositiveIntegerField(default=0) #type:ignore For manual sorting
+    order = models.PositiveIntegerField(default=0)  # type: ignore For manual sorting
 
     class Meta:
-        ordering = ['order']
-    
+        ordering = ["order"]
 
     def save(self, *args, **kwargs):
 
         if not self.data_key:
             raw_data_key = generate_data_key()
             self.data_key = c.encrypt_data_key(raw_data_key)
-        
+
         if not self.aad:
             self.aad = str(self.id)
 
         super().save(*args, **kwargs)
-    
 
     def __setattr__(self, name, value):
-        if hasattr(self, '_meta'): #type:ignore
-            for field in self._meta.fields: #type:ignore    
+        if hasattr(self, "_meta"):  # type: ignore
+            for field in self._meta.fields:  # type: ignore
                 if field.name == name and isinstance(field, EncryptedTextField):
                     setattr(self, f"_{name}_plaintext", value)
         super().__setattr__(name, value)

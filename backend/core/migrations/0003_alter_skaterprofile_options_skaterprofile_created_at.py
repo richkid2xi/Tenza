@@ -7,18 +7,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0002_alter_customuser_address_alter_customuser_city_and_more'),
+        ("core", "0002_alter_customuser_address_alter_customuser_city_and_more"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='skaterprofile',
-            options={'ordering': ['-created_at'], 'verbose_name_plural': 'Skater Profile'},
+            name="skaterprofile",
+            options={
+                "ordering": ["-created_at"],
+                "verbose_name_plural": "Skater Profile",
+            },
         ),
         migrations.AddField(
-            model_name='skaterprofile',
-            name='created_at',
-            field=models.DateTimeField(auto_now_add=True, default=django.utils.timezone.now),
+            model_name="skaterprofile",
+            name="created_at",
+            field=models.DateTimeField(
+                auto_now_add=True, default=django.utils.timezone.now
+            ),
             preserve_default=False,
         ),
     ]

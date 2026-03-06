@@ -10,53 +10,101 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Service',
+            name="Service",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('data_key', models.TextField(editable=False)),
-                ('aad', models.TextField(editable=False)),
-                ('title', models.CharField(max_length=100)),
-                ('price_cash', core.utils.model_fields.EncryptedTextField()),
-                ('duration_minutes', core.utils.model_fields.EncryptedTextField()),
-                ('description', core.utils.model_fields.EncryptedTextField()),
-                ('is_active', models.BooleanField(default=True)),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("data_key", models.TextField(editable=False)),
+                ("aad", models.TextField(editable=False)),
+                ("title", models.CharField(max_length=100)),
+                ("price_cash", core.utils.model_fields.EncryptedTextField()),
+                ("duration_minutes", core.utils.model_fields.EncryptedTextField()),
+                ("description", core.utils.model_fields.EncryptedTextField()),
+                ("is_active", models.BooleanField(default=True)),
             ],
             bases=(core.utils.model_fields.EncryptionMixin, models.Model),
         ),
         migrations.CreateModel(
-            name='TimeSlot',
+            name="TimeSlot",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('data_key', models.TextField(editable=False)),
-                ('aad', models.TextField(editable=False)),
-                ('start_time', models.DateTimeField()),
-                ('end_time', models.DateTimeField()),
-                ('location', core.utils.model_fields.EncryptedTextField()),
-                ('is_reserved', models.BooleanField(default=False)),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("data_key", models.TextField(editable=False)),
+                ("aad", models.TextField(editable=False)),
+                ("start_time", models.DateTimeField()),
+                ("end_time", models.DateTimeField()),
+                ("location", core.utils.model_fields.EncryptedTextField()),
+                ("is_reserved", models.BooleanField(default=False)),
             ],
             options={
-                'ordering': ['start_time'],
+                "ordering": ["start_time"],
             },
             bases=(core.utils.model_fields.EncryptionMixin, models.Model),
         ),
         migrations.CreateModel(
-            name='Booking',
+            name="Booking",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('data_key', models.TextField(editable=False)),
-                ('aad', models.TextField(editable=False)),
-                ('customer_name', core.utils.model_fields.EncryptedTextField()),
-                ('customer_phone', core.utils.model_fields.EncryptedTextField()),
-                ('customer_email', core.utils.model_fields.EncryptedTextField()),
-                ('status', models.CharField(choices=[('PENDING', 'Pending Approval'), ('CONFIRMED', 'Confirmed'), ('COMPLETED', 'Completed (Paid)'), ('CANCELLED', 'Cancelled')], default='PENDING', max_length=15)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('service', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='bookings.service')),
-                ('slot', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='booking', to='bookings.timeslot')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("data_key", models.TextField(editable=False)),
+                ("aad", models.TextField(editable=False)),
+                ("customer_name", core.utils.model_fields.EncryptedTextField()),
+                ("customer_phone", core.utils.model_fields.EncryptedTextField()),
+                ("customer_email", core.utils.model_fields.EncryptedTextField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("PENDING", "Pending Approval"),
+                            ("CONFIRMED", "Confirmed"),
+                            ("COMPLETED", "Completed (Paid)"),
+                            ("CANCELLED", "Cancelled"),
+                        ],
+                        default="PENDING",
+                        max_length=15,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "service",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="bookings.service",
+                    ),
+                ),
+                (
+                    "slot",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="booking",
+                        to="bookings.timeslot",
+                    ),
+                ),
             ],
             bases=(core.utils.model_fields.EncryptionMixin, models.Model),
         ),

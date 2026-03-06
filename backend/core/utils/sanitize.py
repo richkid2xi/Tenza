@@ -1,10 +1,7 @@
-
-
 import re
 from django.core.exceptions import ValidationError
 
 FORBIDDEN_PATTERNS = [
-
     # === SQL Injection ===
     r"(?i)(DROP\s+TABLE)",
     r"(?i)(ALTER\s+TABLE)",
@@ -20,7 +17,6 @@ FORBIDDEN_PATTERNS = [
     r"(?i)(BENCHMARK\s*\()",
     r"(?i)(@@version)",
     r"(?i)(xp_cmdshell)",
-
     # === NoSQL Injection ===
     r"(?i)(\$where)",
     r"(?i)(\$ne)",
@@ -28,8 +24,7 @@ FORBIDDEN_PATTERNS = [
     r"(?i)(\$lt)",
     r"(?i)(\$regex)",
     r"(?i)(\$eval)",
-    r"(?i)(\{\s*\$)",      # NoSQL operators in JSON
-
+    r"(?i)(\{\s*\$)",  # NoSQL operators in JSON
     # === Script / XSS ===
     r"(?i)(<script>)",
     r"(?i)(</script>)",
@@ -43,7 +38,6 @@ FORBIDDEN_PATTERNS = [
     r"(?i)(<img\s+src)",
     r"(?i)(<svg)",
     r"(?i)(alert\s*\()",
-
     # === HTML Injection ===
     r"(?i)(<html>)",
     r"(?i)(<body>)",
@@ -51,9 +45,8 @@ FORBIDDEN_PATTERNS = [
     r"(?i)(</html>)",
     r"(?i)(<meta)",
     r"(?i)(<style>)",
-
     # === Command Injection ===
-    r"(?i)(;|&&|\|\|)",               # command chaining
+    r"(?i)(;|&&|\|\|)",  # command chaining
     r"(?i)(\bcat\b)",
     r"(?i)(\bwget\b)",
     r"(?i)(\bcurl\b)",
@@ -64,14 +57,12 @@ FORBIDDEN_PATTERNS = [
     r"(?i)(\bpython\b\s+-c)",
     r"(?i)(powershell\s+-)",
     r"(?i)(Invoke-WebRequest)",
-
     # === Path Traversal ===
     r"(?i)(\.\./)",
     r"(?i)(/etc/passwd)",
     r"(?i)(/etc/shadow)",
     r"(?i)(C:\\Windows)",
     r"(?i)(proc/self/environ)",
-
     # === File Upload Attacks ===
     r"(?i)(\.php$)",
     r"(?i)(\.phtml$)",
@@ -81,43 +72,36 @@ FORBIDDEN_PATTERNS = [
     r"(?i)(\.exe$)",
     r"(?i)(\.sh$)",
     r"(?i)(\.bat$)",
-
     # === XML / XXE ===
     r"(?i)(<!DOCTYPE)",
     r"(?i)(<!ENTITY)",
     r"(?i)(SYSTEM\s+['\"]file)",
     r"(?i)(file://)",
-
     # === Header Injection ===
     r"(?i)(\r\n)",
     r"(?i)(\n)",
     r"(?i)(%0d)",
     r"(?i)(%0a)",
-
     # === LDAP Injection ===
     r"(?i)(\(\s*\|\|)",
     r"(?i)(\(\s*&&)",
-
     # === Template Injection ===
-    r"(?i)(\{\{.*\}\})",               # Jinja/Nunjucks style {{  }}
-    r"(?i)(\{%.*%\})",                 # Django/Jinja blocks
-
+    r"(?i)(\{\{.*\}\})",  # Jinja/Nunjucks style {{  }}
+    r"(?i)(\{%.*%\})",  # Django/Jinja blocks
     # === SSRF attempts ===
     r"(?i)(http://127\.0\.0\.1)",
     r"(?i)(http://localhost)",
     r"(?i)(http://169\.254\.169\.254)",  # AWS metadata
     r"(?i)(internal)",
-
     # === Prototype Pollution ===
     r"(?i)(__proto__)",
     r"(?i)(constructor)",
     r"(?i)(prototype)",
-
     # === Encoded payloads ===
-    r"(?i)(%3Cscript%3E)",            # encoded <script>
-    r"(?i)(%3C)", r"(?i)(%3E)",        # encoded < >
-    r"(?i)(base64,)",                  # data:base64 injection
-
+    r"(?i)(%3Cscript%3E)",  # encoded <script>
+    r"(?i)(%3C)",
+    r"(?i)(%3E)",  # encoded < >
+    r"(?i)(base64,)",  # data:base64 injection
     # === Suspicious characters ===
     r"[\x00-\x08\x0B\x0C\x0E-\x1F]",  # control chars
 ]

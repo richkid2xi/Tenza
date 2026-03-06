@@ -1,21 +1,20 @@
-
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
-from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.throttling import ScopedRateThrottle
-
-from django.contrib.auth import authenticate
-from django.utils import timezone
-from django.core.exceptions import ValidationError
-from django.contrib.auth import get_user_model
-from django.conf import settings
-from django.shortcuts import get_object_or_404
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
+
+from django.contrib.auth import get_user_model
+from django.shortcuts import get_object_or_404
+
+from .services.auth.create_user_service import CreateUserService
+from .services.auth.login_user_service import LoginUserService
+from .providers.jwt_provider import JWTProvider
+
 
 from .serializers import (
     CustomUserCreateSerializer,
@@ -32,7 +31,6 @@ from .utils.model_fields import EncryptedTextField
 import logging
 
 logger = logging.getLogger(__name__)
-
 CustomUser = get_user_model()
 
 
@@ -40,37 +38,35 @@ class CreateUserView(APIView):
     """
     View for user registration.
     """
+
     permission_classes = [AllowAny]
-    
+    throttle_classes = [ScopedRateThrottle]
+
     def post(self, request):
 
         try:
-            validated_data = validate_request_data(request.data, content_length=500)
+            validated_data = validate_request_data(request.data, content_length=255)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            raise ValidationError(f"{e}")
 
         serializer = CustomUserCreateSerializer(data=validated_data)
-        if serializer.is_valid():
-            serializer.save()
-            logger.info("User created successfully")
-            user = serializer.instance
-            user.refresh_from_db() #type:ignore
-
-            for field in user._meta.fields:
-                if isinstance(field, EncryptedTextField):
-                    user._decrypt_field(field.name)
-
-            response_data = {
-                "message": "User created successfully",
-                "user": CustomUserReadSerializer(user).data,
-            }
-            return Response(response_data, status=status.HTTP_201_CREATED)
-        logger.error(f"Validation error: {serializer.errors}")
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        if serializer.is_valid(raise_exception=True):
+            user = CreateUserService.create_user(
+                username=serializer.validated_data["username"],  # type: ignore
+                email=serializer.validated_data["email"],  # type: ignore
+                password=serializer.validated_data["password"],  # type: ignore
+                phone_number=serializer.validated_data["phone_number"],  # type: ignore
+                first_name=serializer.validated_data["first_name"],  # type: ignore
+                last_name=serializer.validated_data["last_name"],  # type: ignore
+                middle_name=serializer.validated_data.get("middle_name"),  # type: ignore
+            )
+            if user:
+                return Response(
+                    CustomUserReadSerializer(user).data, status=status.HTTP_201_CREATED
+                )
+            else:
+                raise AuthenticationFailed("User creation failed")
 
 
 class LoginView(APIView):
@@ -78,93 +74,51 @@ class LoginView(APIView):
     View for user login with JWT token authentication.
     Sets access and refresh tokens as HTTP-only cookies.
     """
+
     permission_classes = [AllowAny]
-    
+    throttle_classes = [ScopedRateThrottle]
+
     def post(self, request):
 
         try:
-            validated_data = validate_request_data(request.data, content_length=500)
+            validated_data = validate_request_data(request.data, content_length=50)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            raise ValidationError(f"{e}")
 
-        username = validated_data.get('username')
-        password = validated_data.get('password')
+        username = validated_data["username"]
+        password = validated_data["password"]
 
-        # Validate required fields
-        if not username or not password:
-            return Response(
-                {'error': 'Username and password are required.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
         # Authenticate user
-        user = authenticate(username=username, password=password)
-        user.last_login = timezone.now() #type:ignore
-        user.save(update_fields=['last_login']) #type:ignore
+        user = LoginUserService.login_user(
+            request, username=username, password=password
+        )
 
         if user is None:
-            logger.error(f"Invalid credentials for user: {username}")
-            return Response(
-                {'error': 'Invalid credentials.'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
+            raise AuthenticationFailed("Invalid Credentials.")
 
-        if not user.is_active:
-            logger.error(f"User account is disabled: {username}")
-            return Response(
-                {'error': 'User account is disabled.'},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
         # Generate JWT tokens
-        refresh = RefreshToken.for_user(user)
-        access_token = str(refresh.access_token)
-        refresh_token = str(refresh)
-        
-        # Get JWT cookie settings from Django settings
-        jwt_settings = settings.SIMPLE_JWT
-        
-        db_user = CustomUser.objects.get(id=user.id)
-        db_user.refresh_from_db()  #type:ignore
+        tokens = JWTProvider.get_tokens_for_user(user)
+        access_token = tokens["access"]
+        refresh_token = tokens["refresh"]
+
+        db_user = CustomUser.objects.get(id=user.id)  # type: ignore
 
         for field in db_user._meta.fields:
             if isinstance(field, EncryptedTextField):
-                db_user._decrypt_field(field.name)
+                db_user._decrypt_field(field.name)  # type: ignore
 
         # Prepare response data using serializer (returns decrypted values)
         response_data = {
             "message": "Login successful",
             "user": CustomUserReadSerializer(db_user).data,
         }
-        
+
         # Create response
         response = Response(response_data, status=status.HTTP_200_OK)
-        
-        # Set access token cookie
-        response.set_cookie(
-            key=jwt_settings.get('AUTH_COOKIE', 'access_token'),
-            value=access_token,
-            max_age=int(jwt_settings.get('ACCESS_TOKEN_LIFETIME').total_seconds()),
-            secure=jwt_settings.get('AUTH_COOKIE_SECURE', False),
-            httponly=jwt_settings.get('AUTH_COOKIE_HTTP_ONLY', True),
-            samesite=jwt_settings.get('AUTH_COOKIE_SAMESITE', 'Lax'),
-        )
-        
-        # Set refresh token cookie
-        response.set_cookie(
-            key=jwt_settings.get('AUTH_COOKIE_REFRESH', 'refresh_token'),
-            value=refresh_token,
-            max_age=int(jwt_settings.get('REFRESH_TOKEN_LIFETIME').total_seconds()),
-            secure=jwt_settings.get('AUTH_COOKIE_SECURE', False),
-            httponly=jwt_settings.get('AUTH_COOKIE_HTTP_ONLY', True),
-            samesite=jwt_settings.get('AUTH_COOKIE_SAMESITE', 'Lax'),
-        )
-        
-        return response
+
+        # Set JWT tokens as HTTP-only cookies
+        return JWTProvider.set_cookies_for_user(response, access_token, refresh_token)
 
 
 class LogoutView(APIView):
@@ -172,30 +126,12 @@ class LogoutView(APIView):
     View for user logout.
     Clears JWT cookies.
     """
-
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
 
     def post(self, request):
-        jwt_settings = settings.SIMPLE_JWT
-        
-        response = Response(
-            {'message': 'Logout successful'},
-            status=status.HTTP_200_OK
-        )
-        
-        # Clear access token cookie
-        response.delete_cookie(
-            key=jwt_settings.get('AUTH_COOKIE', 'access_token'),
-            samesite=jwt_settings.get('AUTH_COOKIE_SAMESITE', 'Lax'),
-        )
-        
-        # Clear refresh token cookie
-        response.delete_cookie(
-            key=jwt_settings.get('AUTH_COOKIE_REFRESH', 'refresh_token'),
-            samesite=jwt_settings.get('AUTH_COOKIE_SAMESITE', 'Lax'),
-        )
-        
-        return response
+        response = Response({"message": "Logout successful"}, status=status.HTTP_200_OK)
+        return JWTProvider.delete_cookies_for_user(response)
 
 
 class CookieTokenRefreshView(APIView):
@@ -203,48 +139,37 @@ class CookieTokenRefreshView(APIView):
     View for refreshing JWT tokens.
     Sets access token as HTTP-only cookie.
     """
+
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
 
     def post(self, request):
 
         refresh_token = request.COOKIES.get("refresh_token")
 
         if not refresh_token:
-            return Response(
-                {"detail": "Refresh token missing"},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            raise ValidationError("Tokens are required")
 
         try:
-            refresh = RefreshToken(refresh_token)
-            access_token = str(refresh.access_token)
-
+            tokens = JWTProvider.get_tokens_for_user(request.user)
+            access_token = tokens["access"]
+            refresh_token = tokens["refresh"]
         except TokenError:
-            return Response(
-                {"detail": "invalid refresh token"},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            raise AuthenticationFailed("Invalid Credentials")
 
         response = Response({"detail": "token refreshed"}, status=status.HTTP_200_OK)
 
-        response.set_cookie(
-            key=settings.SIMPLE_JWT["AUTH_COOKIE"],
-            value=str(access_token),
-            httponly=settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
-            secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
-            samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
-            path="/",
-            max_age=settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'],
-        )
+        return JWTProvider.set_cookies_for_user(response, access_token, refresh_token)
 
-        return response
 
 # ============== SkaterProfile CRUD Views ==============
 
+
 class SkaterProfilePaginator(PageNumberPagination):
     page_size = 10
-    page_size_query_param = 'page_size'
+    page_size_query_param = "page_size"
     max_page_size = 100
+
 
 class SkaterProfileListView(APIView):
     """
@@ -252,9 +177,10 @@ class SkaterProfileListView(APIView):
     GET: Returns list of all skater profiles
     POST: Creates a new skater profile
     """
+
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = 'skater-profile'
+    throttle_scope = "skater-profile"
     pagination_class = SkaterProfilePaginator
 
     def get_queryset(self):
@@ -274,10 +200,7 @@ class SkaterProfileListView(APIView):
             validated_data = validate_request_data(request.data, content_length=5000)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = SkaterProfileCreateSerializer(data=validated_data)
         if serializer.is_valid(raise_exception=True):
@@ -296,6 +219,7 @@ class SkaterProfileDetailView(APIView):
     PATCH: Partial update a skater profile
     DELETE: Delete a skater profile
     """
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -310,10 +234,7 @@ class SkaterProfileDetailView(APIView):
             validated_data = validate_request_data(request.data, content_length=5000)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         profile = get_object_or_404(SkaterProfile, pk=pk)
         serializer = SkaterProfileCreateSerializer(profile, data=validated_data)
@@ -330,13 +251,12 @@ class SkaterProfileDetailView(APIView):
             validated_data = validate_request_data(request.data, content_length=5000)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         profile = get_object_or_404(SkaterProfile, pk=pk)
-        serializer = SkaterProfileCreateSerializer(profile, data=validated_data, partial=True)
+        serializer = SkaterProfileCreateSerializer(
+            profile, data=validated_data, partial=True
+        )
         if serializer.is_valid():
             serializer.save()
             logger.info(f"Skater profile updated: {serializer.data}")
@@ -350,8 +270,8 @@ class SkaterProfileDetailView(APIView):
         profile.delete()
         logger.info(f"Skater profile deleted: {profile.id}")
         return Response(
-            {'message': 'Skater profile deleted successfully'},
-            status=status.HTTP_204_NO_CONTENT
+            {"message": "Skater profile deleted successfully"},
+            status=status.HTTP_204_NO_CONTENT,
         )
 
 
@@ -364,6 +284,7 @@ class SponsorListView(APIView):
     GET: Returns list of all sponsors (ordered by 'order' field)
     POST: Creates a new sponsor
     """
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -378,10 +299,7 @@ class SponsorListView(APIView):
             validated_data = validate_request_data(request.data, content_length=2000)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = SponsorCreateSerializer(data=validated_data)
         if serializer.is_valid():
@@ -400,6 +318,7 @@ class SponsorDetailView(APIView):
     PATCH: Partial update a sponsor
     DELETE: Delete a sponsor
     """
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -414,10 +333,7 @@ class SponsorDetailView(APIView):
             validated_data = validate_request_data(request.data, content_length=2000)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         sponsor = get_object_or_404(Sponsor, pk=pk)
         serializer = SponsorCreateSerializer(sponsor, data=validated_data)
@@ -434,10 +350,7 @@ class SponsorDetailView(APIView):
             validated_data = validate_request_data(request.data, content_length=2000)
         except ValidationError as e:
             logger.error(f"Validation error: {e}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         sponsor = get_object_or_404(Sponsor, pk=pk)
         serializer = SponsorCreateSerializer(sponsor, data=validated_data, partial=True)
@@ -454,6 +367,6 @@ class SponsorDetailView(APIView):
         sponsor.delete()
         logger.info(f"Sponsor deleted: {sponsor.id}")
         return Response(
-            {'message': 'Sponsor deleted successfully'},
-            status=status.HTTP_204_NO_CONTENT
+            {"message": "Sponsor deleted successfully"},
+            status=status.HTTP_204_NO_CONTENT,
         )

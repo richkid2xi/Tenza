@@ -7,38 +7,38 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0001_initial'),
+        ("core", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='customuser',
-            name='address',
+            model_name="customuser",
+            name="address",
             field=core.utils.model_fields.EncryptedTextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='city',
+            model_name="customuser",
+            name="city",
             field=core.utils.model_fields.EncryptedTextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='country',
+            model_name="customuser",
+            name="country",
             field=core.utils.model_fields.EncryptedTextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='middle_name',
+            model_name="customuser",
+            name="middle_name",
             field=core.utils.model_fields.EncryptedTextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='state',
+            model_name="customuser",
+            name="state",
             field=core.utils.model_fields.EncryptedTextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='zip_code',
+            model_name="customuser",
+            name="zip_code",
             field=core.utils.model_fields.EncryptedTextField(blank=True, null=True),
         ),
     ]
